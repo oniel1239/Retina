@@ -1,0 +1,10 @@
+# Netlify proxy rules (active when the public/ folder is deployed by
+# drag-and-drop or via the Netlify CLI). All live-data requests are forwarded
+# through the free Tailscale Funnel tunnel to the clinic PC, where MySQL runs
+# locally and is never exposed to the internet.
+#
+# After enabling Funnel once ("tailscale funnel --bg 3000"), fill your
+# permanent funnel URL everywhere:
+#   node tools/set-public-domain.js your-pc-name.your-tailnet.ts.net
+/api/*    https://desktop-on5id82.tail64606f.ts.net/api/:splat    200!
+/print/*  https://desktop-on5id82.tail64606f.ts.net/print/:splat  200!

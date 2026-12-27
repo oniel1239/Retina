@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Closing report &middot; Retina &amp; Eyecare Centre</title>
+    <link rel="icon" href="/assets/logo.png" type="image/png" />
+    <style>
+      * { box-sizing: border-box; }
+
+      :root {
+        --ink: #10202f;
+        --line: #b9c4d0;
+        --muted: #5b6b7c;
+        --brand: #0e2e51;
+        --good: #14663c;
+        --bad: #a3231c;
+      }
+
+      html, body { margin: 0; padding: 0; }
+
+      body {
+        background: #e8edf2;
+        color: var(--ink);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        font-size: 12px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .toolbar {
+        position: sticky; top: 0; z-index: 10;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+        padding: 10px 16px; background: #0e2e51; color: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      }
+      .toolbar label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+      .toolbar input[type="date"] {
+        font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,.5);
+        background: #fff; color: #10202f;
+      }
+      .toolbar button {
+        border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff;
+        padding: 7px 14px; border-radius: 6px; font: inherit; font-weight: 700; font-size: 12px; cursor: pointer;
+      }
+      .toolbar button.primary { background: #fff; color: #0e2e51; border-color: #fff; }
+      .toolbar button:hover { background: rgba(255,255,255,.14); }
+      .toolbar button.primary:hover { background: #e6eef7; }
+      .toolbar .spacer { flex: 1 1 auto; }
+
+      .sheet {
+        width: 205mm; margin: 14px auto 40px; padding: 10mm 11mm 7mm;
+        background: #fff; box-shadow: 0 8px 26px rgba(15, 35, 60, 0.18);
+      }
+
+      .letterhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+      .brand { display: flex; align-items: center; gap: 10px; }
+      .brand img { width: 52px; height: 52px; }
+      .brand h1 { margin: 0; font-size: 18px; font-weight: 800; color: var(--brand); line-height: 1.15; }
+      .brand .sub {
+        margin: 2px 0 0; font-size: 10px; letter-spacing: 2.6px; text-transform: uppercase; color: var(--muted);
+      }
+      .doctor { text-align: right; max-width: 96mm; }
+      .doctor .name { font-size: 14px; font-weight: 800; color: var(--brand); }
+      .doctor .quals { font-size: 9.5px; color: var(--muted); margin-top: 1px; }
+      .doctor .role { font-size: 10.5px; margin-top: 2px; font-weight: 600; }
+      .doctor .tags { font-size: 10px; font-weight: 800; letter-spacing: 1.4px; margin-top: 3px; }
+      .rule { border-top: 2px solid var(--brand); margin-top: 8px; }
+
+      .title-wrap { text-align: center; margin-top: 10px; }
+      .title-wrap h2 { margin: 0; font-size: 15px; letter-spacing: 4px; text-transform: uppercase; }
+      .title-wrap .when { margin-top: 3px; font-size: 12px; font-weight: 700; }
+      .title-wrap .meta { margin-top: 2px; font-size: 10px; color: var(--muted); }
+
+      /* --------------------------- headline tiles -------------------- */
+      .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+      .tiles.financial { grid-template-columns: repeat(5, 1fr); break-inside: avoid; page-break-inside: avoid; }
+      .tile { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+      .tile.receipt-count { border: 1.5px solid var(--brand); background: #f3f7fb; }
+      .tile.receipt-count .k { color: var(--brand); }
+      .tile .k {
+        font-size: 9.5px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted);
+      }
+      .tile .v { margin-top: 3px; font-size: 16px; font-weight: 800; font-family: Consolas, 'Courier New', monospace; }
+      .tile .h { margin-top: 2px; font-size: 9.5px; color: var(--muted); }
+      .v.good { color: var(--good); }
+      .v.bad { color: var(--bad); }
+
+      /* ------------------------------ sections ----------------------- */
+      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+      section.block { break-inside: avoid; }
+      h3.section-title {
+        margin: 0 0 5px; font-size: 10.5px; font-weight: 800; letter-spacing: 1.5px;
+        text-transform: uppercase; color: var(--brand);
+        border-bottom: 1.2px solid var(--brand); padding-bottom: 3px;
+      }
+      h3.section-title .note {
+        float: right; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); font-size: 9.5px;
+      }
+      table.data { width: 100%; border-collapse: collapse; }
+      table.data th {
+        text-align: left; font-size: 9px; letter-spacing: 1px; text-transform: uppercase;
+        color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--line);
+      }
+      table.data td { padding: 4px 6px; border-bottom: 1px solid #edf1f5; font-size: 11.4px; }
+      table.data td.num { text-align: right; font-family: Consolas, 'Courier New', monospace; }
+      table.data td.ctr { text-align: center; }
+      table.data th.num, table.data th.ctr { text-align: right; }
+      table.data th.ctr { text-align: center; }
+      table.data tfoot td {
+        font-weight: 800; border-top: 1.4px solid var(--brand); border-bottom: none; padding-top: 6px;
+      }
+      .empty { padding: 10px 6px; color: var(--muted); font-size: 11px; }
+
+      .grand {
+        margin-top: 14px; border: 1.6px solid var(--brand); border-radius: 6px;
+        padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      }
+      .grand .item { text-align: center; min-width: 30mm; }
+      .grand .item .k {
+        font-size: 9.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted);
+      }
+      .grand .item .v { font-size: 18px; font-weight: 900; font-family: Consolas, 'Courier New', monospace; }
+
+      .signatures { display: flex; justify-content: space-between; gap: 20px; margin-top: 24px; }
+      .signatures .box {
+        flex: 1 1 0; border-top: 1px solid var(--line); padding-top: 4px;
+        text-align: center; font-size: 9.5px; color: var(--muted);
+      }
+
+      .address-bar {
+        margin-top: 16px; border-top: 1.4px solid var(--brand); padding-top: 5px;
+        text-align: center; font-size: 9.6px; color: var(--muted); line-height: 1.5;
+      }
+      .address-bar strong { color: var(--ink); }
+
+      .state { max-width: 620px; margin: 40px auto; padding: 24px; background: #fff; border-radius: 8px; text-align: center; }
+
+      @page { size: A4 portrait; margin: 8mm; }
+
+      @media print {
+        body { background: #fff; font-size: 10.8px; }
+        .toolbar { display: none !important; }
+        .sheet { width: auto; margin: 0; padding: 0; box-shadow: none; }
+        .cols { grid-template-columns: 1fr 1fr; }
+        section.block { page-break-inside: avoid; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <label for="cl-date">Closing date</label>
+      <input id="cl-date" type="date" />
+      <button type="button" id="btn-reload">Reload</button>
+      <span class="spacer"></span>
+      <button type="button" class="primary" id="btn-print">Print closing report</button>
+      <button type="button" id="btn-close">Close</button>
+    </div>
+
+    <div id="root"></div>
+
+    <script>
+      (function () {
+        var root = document.getElementById('root');
+        var dateInput = document.getElementById('cl-date');
+
+        var params = new URLSearchParams(window.location.search);
+        var today = new Date();
+        var iso = params.get('date') || [
+          today.getFullYear(),
+          String(today.getMonth() + 1).padStart(2, '0'),
+          String(today.getDate()).padStart(2, '0'),
+        ].join('-');
+        dateInput.value = iso;
+
+        function money(value) {
+          var n = Math.round(Number(value || 0) * 100) / 100;
+          return n === 0
+            ? 'Nil'
+            : new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
+        }
+
+        function moneyOrNil(value) {
+          var n = Math.round(Number(value || 0) * 100) / 100;
+          return n === 0 ? 'Nil' : money(n);
+        }
+
+        function esc(value) {
+          if (value === null || value === undefined) return '';
+          return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function longDate(isoDate) {
+          var p = String(isoDate).split('-');
+          var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          return p.length === 3 ? String(Number(p[2])).padStart(2, '0') + '-' + months[Number(p[1]) - 1] + '-' + p[0] : isoDate;
+        }
+
+        function shortDate(isoDate) {
+          return longDate(String(isoDate).slice(0, 10));
+        }
+
+        function fail(message) {
+          root.innerHTML =
+            '<div class="state"><h2 style="margin:0 0 8px">Closing report unavailable</h2>' +
+            '<p style="color:#5b6b7c;font-size:13px">' + esc(message) + '</p>' +
+            '<p style="margin-top:16px"><a href="/">Back to the billing desk</a></p></div>';
+        }
+
+        function rowsOrEmpty(rows, colspan, message) {
+          if (!rows.length) return '<tr><td colspan="' + colspan + '" class="empty">' + esc(message) + '</td></tr>';
+          return rows;
+        }
+
+        function render(data, clinic, printedAt) {
+          var sales = data.sales;
+          var expenses = data.expenses;
+
+          var doctorRows = rowsOrEmpty(
+            (data.byDoctor || []).map(function (d) {
+              return (
+                '<tr><td>' + esc(d.doctorName) + '</td>' +
+                '<td class="ctr">' + d.visits + '</td>' +
+                '<td class="ctr">' + d.receipts + '</td>' +
+                '<td class="num">' + money(d.total) + '</td>' +
+                '<td class="num">' + moneyOrNil(d.balance) + '</td></tr>'
+              );
+            }),
+            5,
+            'No receipts recorded for this date.'
+          );
+
+          var modeRows = rowsOrEmpty(
+            (data.byPaymentMode || []).map(function (m) {
+              var afterExpenses =
+                m.mode === 'Cash'
+                  ? data.paymentBalances.cash.balance
+                  : m.mode === 'Card'
+                    ? data.paymentBalances.card.balance
+                    : data.paymentBalances.online.balance;
+              return (
+                '<tr><td>' + esc(m.mode) + '</td>' +
+                '<td class="ctr">' + m.receipts + '</td>' +
+                '<td class="num">' + money(m.total) + '</td>' +
+                '<td class="num">' + money(m.paid) + '</td>' +
+                '<td class="num">' + money(afterExpenses) + '</td></tr>'
+              );
+            }),
+            5,
+            'No receipts recorded for this date.'
+          );
+
+          var diagRows = rowsOrEmpty(
+            (data.diagnostics || { groups: [] }).groups.map(function (g) {
+              return (
+                '<tr><td>' + esc(g.group) + '</td>' +
+                '<td class="ctr">' + g.receipts + '</td>' +
+                '<td class="ctr">' + g.lines + '</td>' +
+                '<td class="num">' + money(g.amount) + '</td></tr>'
+              );
+            }),
+            4,
+            'No diagnostic tests billed on this date.'
+          );
+
+          var expenseRows = rowsOrEmpty(
+            (expenses.list || []).map(function (e) {
+              return (
+                '<tr><td>' + esc(e.category) + '</td>' +
+                '<td>' + esc(e.description || '-') + '</td>' +
+                '<td>' + esc(e.added_by_name || '-') + '</td>' +
+                '<td class="num">' + money(e.amount) + '</td></tr>'
+              );
+            }),
+            4,
+            'No expenses recorded for this date.'
+          );
+
+          var categoryRows = rowsOrEmpty(
+            (sales ? data.byCategory : []).map(function (c) {
+              return (
+                '<tr><td>' + esc(c.category) + '</td>' +
+                '<td class="ctr">' + c.receipts + '</td>' +
+                '<td class="ctr">' + c.lines + '</td>' +
+                '<td class="num">' + money(c.amount) + '</td></tr>'
+              );
+            }),
+            4,
+            'Nothing billed on this date.'
+          );
+
+          root.innerHTML =
+            '<div class="sheet">' +
+
+            /* letterhead */
+            '<header class="letterhead">' +
+            '<div class="brand">' +
+            '<img src="/assets/logo.png" alt="" />' +
+            '<div><h1>' + esc(clinic.name || 'RETINA & EYECARE CENTRE') + '</h1>' +
+            '<p class="sub">Eye &amp; Retina Specialists</p></div>' +
+            '</div>' +
+            '<div class="doctor">' +
+            '<div class="name">' + esc(clinic.doctorName || '') + '</div>' +
+            '<div class="quals">' + esc(clinic.doctorQualifications || '') + '</div>' +
+            '<div class="role">' + esc(clinic.doctorTitle || '') + '</div>' +
+            '<div class="tags">' + esc(clinic.doctorTags || '') + '</div>' +
+            '</div>' +
+            '</header>' +
+            '<div class="rule"></div>' +
+
+            '<div class="title-wrap">' +
+            '<h2>Daily closing report</h2>' +
+            '<div class="when">' + longDate(data.range.from) + '</div>' +
+            '<div class="meta">Prepared ' + esc(printedAt) + ' &middot; internal management report</div>' +
+            '</div>' +
+
+            /* headline tiles */
+            '<div class="tiles financial">' +
+            '<div class="tile"><div class="k">Total sales</div><div class="v">' + money(sales.total) + '</div>' +
+            '<div class="h">' + sales.patients + ' patient(s)</div></div>' +
+            '<div class="tile"><div class="k">Total expenses</div><div class="v">' + money(expenses.total) + '</div>' +
+            '<div class="h">' + expenses.count + ' entry(ies)</div></div>' +
+            '<div class="tile"><div class="k">Cash in hand</div><div class="v ' + (data.paymentBalances.cash.balance >= 0 ? 'good' : 'bad') + '">' +
+            money(data.paymentBalances.cash.balance) + '</div><div class="h">cash received less expenses</div></div>' +
+            '<div class="tile"><div class="k">Outstanding</div><div class="v ' + (sales.balance === 0 ? 'good' : 'bad') + '">' +
+            moneyOrNil(sales.balance) + '</div><div class="h">still to be collected</div></div>' +
+            '</div>' +
+            '<div class="tiles">' +
+            '<div class="tile receipt-count"><div class="k">Total receipts</div><div class="v">' + sales.receipts + '</div>' +
+            '<div class="h">active receipts today</div></div>' +
+            '<div class="tile"><div class="k">Booked appointments</div><div class="v">' + data.attendance.booked + '</div></div>' +
+            '<div class="tile"><div class="k">Unbooked / walk-ins</div><div class="v">' + data.attendance.unbooked + '</div></div>' +
+            '<div class="tile"><div class="k">POST-OP follow-ups</div><div class="v">' + data.attendance.postOp + '</div>' +
+            '<div class="h">no-charge visits</div></div>' +
+            '</div>' +
+
+            /* payment + doctors */
+            '<div class="cols">' +
+            '<section class="block">' +
+            '<h3 class="section-title">Mode of payment <span class="note">internal</span></h3>' +
+            '<table class="data"><thead><tr><th>Mode</th><th class="ctr">Receipts</th><th class="num">Amount</th><th class="num">Received</th><th class="num">After expenses</th></tr></thead>' +
+            '<tbody>' + modeRows + '</tbody></table>' +
+            '</section>' +
+
+            '<section class="block">' +
+            '<h3 class="section-title">Doctor-wise</h3>' +
+            '<table class="data"><thead><tr><th>Doctor</th><th class="ctr">Visits</th><th class="ctr">Receipts</th><th class="num">Revenue</th><th class="num">Balance</th></tr></thead>' +
+            '<tbody>' + doctorRows + '</tbody></table>' +
+            '</section>' +
+            '</div>' +
+
+            /* diagnostics + categories */
+            '<div class="cols">' +
+            '<section class="block">' +
+            '<h3 class="section-title">Diagnostics-wise</h3>' +
+            '<table class="data"><thead><tr><th>Test group</th><th class="ctr">Receipts</th><th class="ctr">Tests</th><th class="num">Revenue</th></tr></thead>' +
+            '<tbody>' + diagRows + '</tbody>' +
+            '<tfoot><tr><td colspan="3">Diagnostics total</td><td class="num">' +
+            money((data.diagnostics || {}).revenue || 0) + '</td></tr></tfoot></table>' +
+            '</section>' +
+
+            '<section class="block">' +
+            '<h3 class="section-title">Revenue by category</h3>' +
+            '<table class="data"><thead><tr><th>Category</th><th class="ctr">Receipts</th><th class="ctr">Charge lines</th><th class="num">Amount</th></tr></thead>' +
+            '<tbody>' + categoryRows + '</tbody></table>' +
+            '</section>' +
+            '</div>' +
+
+            /* expenses */
+            '<section class="block" style="margin-top:14px">' +
+            '<h3 class="section-title">Expenses recorded</h3>' +
+            '<table class="data"><thead><tr><th>Category</th><th>Description</th><th>Added by</th><th class="num">Amount</th></tr></thead>' +
+            '<tbody>' + expenseRows + '</tbody>' +
+            '<tfoot><tr><td colspan="3">Total expenses</td><td class="num">' + money(expenses.total) + '</td></tr></tfoot></table>' +
+            '</section>' +
+
+            /* reconciliation */
+            '<div class="grand">' +
+            '<div class="item"><div class="k">Sales</div><div class="v">' + money(sales.total) + '</div></div>' +
+            '<div class="item"><div class="k">Collected</div><div class="v">' + money(sales.paid) + '</div></div>' +
+            '<div class="item"><div class="k">Outstanding</div><div class="v">' + moneyOrNil(sales.balance) + '</div></div>' +
+            '<div class="item"><div class="k">Discounts</div><div class="v">' + money(sales.discount) + '</div></div>' +
+            '<div class="item"><div class="k">Expenses</div><div class="v">' + money(expenses.total) + '</div></div>' +
+            '<div class="item"><div class="k">Net revenue</div><div class="v ' + (data.net >= 0 ? 'good' : 'bad') + '">' +
+            money(data.net) + '</div></div>' +
+            '</div>' +
+
+            '<div class="signatures">' +
+            '<div class="box">Receptionist / Billing</div>' +
+            '<div class="box">Accounts</div>' +
+            '<div class="box">Clinic Manager</div>' +
+            '</div>' +
+
+            '<div class="address-bar">' +
+            '<strong>' + esc(clinic.address || '') + '</strong><br />' +
+            esc(clinic.phone || '') + ' &nbsp;|&nbsp; ' + esc(clinic.email || '') +
+            ' &nbsp;|&nbsp; ' + esc(clinic.website || '') +
+            '</div>' +
+            '</div>';
+        }
+
+        async function load() {
+          var date = dateInput.value || iso;
+          root.innerHTML =
+            '<div class="state"><p style="color:#5b6b7c;font-size:13px">Building the closing report for ' +
+            esc(shortDate(date)) + '...</p></div>';
+
+          try {
+            var responses = await Promise.all([
+              fetch('/api/dashboard/summary?from=' + encodeURIComponent(date) + '&to=' + encodeURIComponent(date), {
+                credentials: 'same-origin',
+              }),
+              fetch('/api/meta', { credentials: 'same-origin' }),
+            ]);
+
+            if (responses[0].status === 401) {
+              fail('Your session has ended. Sign in again and reopen the closing report.');
+              return;
+            }
+
+            var dataJson = await responses[0].json();
+            var metaJson = await responses[1].json();
+
+            if (!dataJson.ok) {
+              fail(dataJson.error || 'The report could not be generated.');
+              return;
+            }
+
+            var clinic = (metaJson.ok && metaJson.data && metaJson.data.clinic) || {};
+            var now = new Date();
+            var printedAt =
+              shortDate(date) + ' at ' +
+              String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+            render(dataJson.data, clinic, printedAt);
+            document.title = 'Closing report ' + shortDate(date) + ' - Retina & Eyecare Centre';
+          } catch (err) {
+            fail('Cannot reach the clinic server. Check this computer is connected to the clinic network.');
+          }
+        }
+
+        document.getElementById('btn-print').addEventListener('click', function () {
+          window.print();
+        });
+        document.getElementById('btn-reload').addEventListener('click', load);
+        dateInput.addEventListener('change', load);
+        document.getElementById('btn-close').addEventListener('click', function () {
+          window.close();
+        });
+
+        load();
+      })();
+    </script>
+  </body>
+</html>

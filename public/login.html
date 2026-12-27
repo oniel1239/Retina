@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Sign in &middot; Retina &amp; Eyecare Centre</title>
+    <link rel="icon" href="/assets/logo.png" type="image/png" />
+    <script>
+      try {
+        if (localStorage.getItem('retina-hmis-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch (err) {
+        // Use the light theme when browser storage is unavailable.
+      }
+    </script>
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body class="login-page min-h-screen bg-slate-100">
+    <div class="flex min-h-screen flex-col lg:flex-row">
+      <!-- Letterhead panel -->
+      <aside class="login-brand-panel flex flex-col justify-between bg-brand-800 px-8 py-10 text-white lg:w-[46%] lg:px-14 lg:py-14">
+        <div class="flex items-center gap-4">
+          <img src="/assets/logo.png" alt="Clinic logo" class="h-16 w-16 rounded-full bg-white p-1" />
+          <div>
+            <h1 class="text-xl font-black leading-tight tracking-wide lg:text-2xl">RETINA &amp; EYECARE CENTRE</h1>
+            <p class="text-xs uppercase tracking-[0.2em] text-brand-200">Hospital Management System</p>
+          </div>
+        </div>
+
+        <div class="mt-10 space-y-3 lg:mt-0">
+          <p class="text-lg font-bold">Dr. Rehman Siddiqui</p>
+          <p class="text-xs leading-relaxed text-brand-100">
+            MBBS, MSc, MRCS(Ed), MRCOphth, FRCS (Ed), FRCOphth, FACS, FASRS
+          </p>
+          <p class="text-sm text-brand-100">Consultant Ophthalmologist &amp; Retinal Surgeon</p>
+          <p class="text-sm font-bold tracking-[0.25em] text-white">RETINA | CATARACT | LASIK</p>
+        </div>
+
+        <div class="mt-10 space-y-1 border-t border-brand-700 pt-5 text-xs text-brand-200 lg:mt-0">
+          <p>63C, Lane 2, Al Murtaza Commercial Area, D.H.A Phase 8, Karachi, 75500</p>
+          <p>+92-3062319393 &nbsp;&middot;&nbsp; rehman.siddiqui@retina-eyecare.com</p>
+          <p>retina-eyecare.com</p>
+        </div>
+      </aside>
+
+      <!-- Login form -->
+      <main class="login-main flex flex-1 items-center justify-center px-6 py-12">
+        <div class="w-full max-w-md">
+          <div class="card login-card p-7">
+            <h2 class="text-xl font-bold text-slate-800">Staff sign in</h2>
+            <p class="mt-1 text-sm text-slate-500">
+              Enter your clinic credentials to open the billing desk.
+            </p>
+
+            <form id="login-form" class="mt-6 space-y-4" autocomplete="on" novalidate>
+              <div>
+                <label class="field-label" for="username">Username</label>
+                <input
+                  id="username"
+                  name="username"
+                  type="text"
+                  class="field"
+                  autocomplete="username"
+                  placeholder="Your username"
+                  maxlength="50"
+                  required
+                  autofocus
+                />
+              </div>
+
+              <div>
+                <label class="field-label" for="password">Password</label>
+                <div class="relative">
+                  <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    class="field pr-16"
+                    autocomplete="current-password"
+                    placeholder="Your password"
+                    maxlength="72"
+                    required
+                  />
+                  <button
+                    type="button"
+                    id="toggle-password"
+                    class="absolute inset-y-0 right-0 px-3 text-xs font-semibold uppercase tracking-wide text-slate-500 hover:text-brand-600"
+                  >
+                    Show
+                  </button>
+                </div>
+              </div>
+
+              <div
+                id="login-error"
+                class="hidden rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+                role="alert"
+              ></div>
+
+              <button type="submit" id="login-submit" class="btn-primary w-full py-2.5 text-base">
+                Sign in
+              </button>
+            </form>
+
+            <p class="mt-5 border-t border-slate-200 pt-4 text-xs leading-relaxed text-slate-500">
+              <span class="font-semibold text-slate-600">Access levels:</span>
+              Developers manage staff accounts and patient imports. Super Admins have full access including edit and delete.
+              Reception accounts can register patients, create receipts and print &mdash; but cannot
+              edit or delete anything.
+            </p>
+          </div>
+
+          <p class="mt-4 text-center text-xs text-slate-400">
+            Clinic network only &middot; All activity is recorded in the audit log.
+          </p>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        var form = document.getElementById('login-form');
+        var errBox = document.getElementById('login-error');
+        var submitBtn = document.getElementById('login-submit');
+
+        document.getElementById('toggle-password').addEventListener('click', function () {
+          var input = document.getElementById('password');
+          var showing = input.type === 'text';
+          input.type = showing ? 'password' : 'text';
+          this.textContent = showing ? 'Show' : 'Hide';
+        });
+
+        function showError(message) {
+          errBox.textContent = message;
+          errBox.classList.remove('hidden');
+        }
+
+        // If the app sent us here because the session ended, explain why.
+        try {
+          var notice = sessionStorage.getItem('hmis_notice');
+          if (notice) {
+            showError(notice);
+            sessionStorage.removeItem('hmis_notice');
+          }
+        } catch (e) {
+          /* private mode - skip the notice */
+        }
+
+        // Already signed in? Go straight through.
+        fetch('/api/auth/me', { credentials: 'same-origin' })
+          .then(function (r) {
+            if (r.ok) window.location.replace('/');
+          })
+          .catch(function () {});
+
+        form.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          errBox.classList.add('hidden');
+
+          var username = document.getElementById('username').value.trim();
+          var password = document.getElementById('password').value;
+
+          if (!username || !password) {
+            showError('Please enter both your username and password.');
+            return;
+          }
+
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Signing in...';
+
+          try {
+            var res = await fetch('/api/auth/login', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ username: username, password: password }),
+            });
+            var json = await res.json().catch(function () {
+              return { ok: false, error: 'The server sent an unexpected response.' };
+            });
+
+            if (!res.ok || !json.ok) {
+              showError(json.error || 'Sign in failed. Please try again.');
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Sign in';
+              return;
+            }
+
+            window.location.replace('/');
+          } catch (err) {
+            showError('Cannot reach the server. Make sure the HMIS server is running.');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Sign in';
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

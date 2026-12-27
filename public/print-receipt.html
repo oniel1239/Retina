@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Receipt &middot; Retina &amp; Eyecare Centre</title>
+    <link rel="icon" href="/assets/logo.png" type="image/png" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #10202f;
+        --line: #b9c4d0;
+        --muted: #5b6b7c;
+        --brand: #0e2e51;
+        --receipt-font-size: 13px;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: #e8edf2;
+        color: var(--ink);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        font-size: 13px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 16px;
+        background: #0e2e51;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      }
+      .toolbar p {
+        margin: 0;
+        font-size: 12px;
+        opacity: 0.85;
+        flex: 1 1 320px;
+      }
+      .toolbar button {
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        background: transparent;
+        color: #fff;
+        padding: 7px 14px;
+        border-radius: 6px;
+        font: inherit;
+        font-weight: 700;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .toolbar button.primary {
+        background: #fff;
+        color: #0e2e51;
+        border-color: #fff;
+      }
+      .toolbar button:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+      .toolbar button.primary:hover {
+        background: #e6eef7;
+      }
+      .toolbar label {
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .toolbar .toolbar-option {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 8px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+      }
+      .toolbar .toolbar-option input {
+        width: 15px;
+        height: 15px;
+        margin: 0;
+        accent-color: #fff;
+        cursor: pointer;
+      }
+      .toolbar select {
+        padding: 6px 8px;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        border-radius: 6px;
+        background: #fff;
+        color: #10202f;
+        font: inherit;
+      }
+
+      /* On-screen preview container */
+      .page {
+        width: 100%;
+        max-width: 148mm;
+        min-height: 190mm;
+        margin: 10px auto 40px;
+        padding: 6mm 5mm 5mm;
+        background: #fff;
+        box-shadow: 0 8px 26px rgba(15, 35, 60, 0.18);
+        display: flex;
+        flex-direction: column;
+      }
+      .page + .page {
+        margin-top: 0;
+      }
+      .fit-wrap {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        /* fitToOneSheet caps this box at one printable page; the transformed
+           sheet inside can never push the page box onto a second sheet. */
+        height: var(--fit-height, auto);
+        overflow: hidden;
+      }
+      .sheet {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: transparent;
+        font-size: var(--receipt-font-size);
+        transform: scale(var(--fit-zoom, 1));
+        transform-origin: top center;
+      }
+
+      /* Clinic branding: hidden on screen and on paper prints. Shown on the
+         letterhead preview (.with-letterhead) and in the downloaded PDF
+         (.pdf-export). */
+      .clinic-header,
+      .clinic-footer {
+        display: none;
+      }
+      .with-letterhead .clinic-header,
+      .pdf-export .clinic-header {
+        display: flex;
+        justify-content: flex-start;
+        align-items: flex-start;
+      }
+      .with-letterhead .clinic-footer,
+      .pdf-export .clinic-footer {
+        display: block;
+      }
+      .clinic-brand {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 4.5mm;
+      }
+      .clinic-brand img {
+        height: 17mm;
+        width: auto;
+        object-fit: contain;
+        display: block;
+      }
+      .clinic-brand h1 {
+        margin: 0;
+        color: #43868d;
+        font-size: 1.08em;
+        line-height: 1;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-align: left;
+      }
+      .clinic-brand h1 span {
+        display: block;
+      }
+
+      .clinic-footer {
+        color: #575b5d;
+        text-align: left;
+        font-size: 0.72em;
+        line-height: 1.35;
+      }
+      .footer-rule {
+        height: 0;
+        margin-bottom: 2mm;
+        border-top: 2px solid #2f8f8a;
+      }
+      .footer-address {
+        display: flex;
+        align-items: center;
+        gap: 1.5mm;
+      }
+      .footer-address svg {
+        width: 2.8mm;
+        height: 2.8mm;
+        flex: 0 0 2.8mm;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.6;
+      }
+      .footer-contact {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 4mm;
+        margin-top: 1.4mm;
+        white-space: nowrap;
+      }
+      .contact-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 1.1mm;
+      }
+      .contact-item svg {
+        width: 2.7mm;
+        height: 2.7mm;
+        flex: 0 0 2.7mm;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.6;
+      }
+
+      /* Letterhead preview on screen mirrors the downloaded A5 PDF sheet */
+      body.with-letterhead .page {
+        min-height: 209mm;
+        padding: 8mm 6mm;
+      }
+
+      /* Vertically centered between header and footer */
+      .receipt-content {
+        margin-top: auto;
+        margin-bottom: auto;
+        padding: 4mm 0;
+      }
+
+      /* ------------------------------- title ------------------------- */
+      .title-wrap {
+        position: relative;
+        text-align: center;
+        margin-top: 0;
+      }
+      .title-wrap h2 {
+        margin: 0;
+        font-size: 1.22em;
+        letter-spacing: 5px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+      .duplicate {
+        margin-top: 4px;
+        font-size: 1em;
+        font-weight: 900;
+        letter-spacing: 4px;
+        color: #b3261e;
+        border: 1.6px solid #b3261e;
+        border-radius: 3px;
+        padding: 1px 10px;
+        display: none;
+      }
+      .duplicate.visible {
+        display: inline-block;
+      }
+
+      /* ------------------------------ patient ------------------------ */
+      .patient {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 12px;
+        padding: 8px 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+      .patient .fields {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 3px;
+      }
+      .patient .row {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+      }
+      .patient .lbl {
+        display: inline-block;
+        min-width: 52px;
+        font-size: 0.82em;
+        font-weight: 700;
+        letter-spacing: 1.1px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .patient .val {
+        font-size: 1.08em;
+        font-weight: 600;
+      }
+      .patient .date-block {
+        text-align: right;
+        white-space: nowrap;
+      }
+      .patient .date-block .val {
+        font-family: Consolas, 'Courier New', monospace;
+        font-size: 1.02em;
+      }
+      .receipt-kind {
+        margin-top: 4px;
+        color: var(--brand);
+        font-size: 0.9em;
+        font-weight: 800;
+        letter-spacing: 1px;
+      }
+
+      /* -------------------------------- table ------------------------ */
+      table.items {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 12px;
+      }
+      table.items thead th {
+        border-top: 1.6px solid var(--brand);
+        border-bottom: 1.6px solid var(--brand);
+        padding: 6px 8px;
+        font-size: 0.86em;
+        letter-spacing: 1.6px;
+        text-transform: uppercase;
+        color: var(--brand);
+        text-align: left;
+      }
+      table.items thead th.amount {
+        text-align: right;
+      }
+      table.items tbody td {
+        border-bottom: 1px solid #e2e8ee;
+        padding: 6px 8px;
+        vertical-align: top;
+      }
+      table.items tbody td.amount {
+        text-align: right;
+        white-space: nowrap;
+        font-family: Consolas, 'Courier New', monospace;
+        font-size: 1.04em;
+        font-weight: 600;
+      }
+      table.items tbody td.sr {
+        width: 22px;
+        color: var(--muted);
+        font-size: 0.9em;
+      }
+      table.items tbody tr:last-child td {
+        border-bottom: 1px solid var(--line);
+      }
+
+      /* ------------------------------- footer ------------------------ */
+      .summary {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 12px;
+      }
+      .totals {
+        flex: 0 0 74mm;
+      }
+      .totals .trow {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 5px 0;
+        border-bottom: 1px solid #e2e8ee;
+      }
+      .totals .trow .k {
+        font-size: 0.9em;
+        font-weight: 700;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .totals .trow .v {
+        font-family: Consolas, 'Courier New', monospace;
+        font-weight: 700;
+        font-size: 1.08em;
+      }
+      .totals .trow.grand {
+        border-top: 1.6px solid var(--brand);
+        border-bottom: 1.6px solid var(--brand);
+        margin-top: 3px;
+        padding: 7px 0;
+      }
+      .totals .trow.grand .k {
+        color: var(--brand);
+        font-size: 0.96em;
+      }
+      .totals .trow.grand .v {
+        font-size: 1.22em;
+      }
+      .state {
+        max-width: 620px;
+        margin: 40px auto;
+        padding: 24px;
+        background: #fff;
+        border-radius: 8px;
+        text-align: center;
+      }
+
+      /* ------------------------------ printing ----------------------- */
+      @page {
+        size: A5 portrait;
+        margin: 0;
+      }
+      @media print {
+        html,
+        body {
+          width: 100%;
+          height: 100%;
+          margin: 0 !important;
+          padding: 0 !important;
+          background: #fff;
+        }
+        body > :not(#root) {
+          display: none !important;
+        }
+        #root {
+          margin: 0 !important;
+          padding: 0 !important;
+          width: 100%;
+        }
+        .toolbar,
+        .no-print {
+          display: none !important;
+        }
+        /* Paper prints use the clinic's pre-printed letterhead, so the printed
+           copy must never show the logo, clinic name or address. Only the
+           server-side PDF export (.pdf-export) renders the letterhead. */
+        .clinic-header,
+        .clinic-footer {
+          display: none !important;
+        }
+        body.pdf-export .clinic-header {
+          display: flex !important;
+          justify-content: flex-start !important;
+          align-items: flex-start !important;
+          text-align: left !important;
+        }
+        body.pdf-export .clinic-footer {
+          display: block !important;
+          text-align: left !important;
+        }
+        /* Downloaded PDF: one full A5 sheet per receipt - letterhead at the
+           top, address footer at the bottom, receipt text centred between. */
+        body.pdf-export .page {
+          height: 209mm !important;
+          min-height: 209mm !important;
+          max-height: 209mm !important;
+          padding: 8mm 6mm !important;
+          justify-content: flex-start !important;
+        }
+        /* When the receipt is too long to fit, fitToOneSheet() shrinks the
+           sheet and sets --fit-height; centre the shrunken sheet on the page. */
+        .page.is-scaled .fit-wrap {
+          flex: 0 0 auto;
+          margin-top: auto !important;
+          margin-bottom: auto !important;
+        }
+        /* Paper print: the sheet is the clinic's pre-printed letterhead
+           (logo, clinic name at the top, address at the bottom), so the
+           printed receipt text is centred vertically on the printable page -
+           it lands in the blank middle between the pre-printed header and
+           footer. 100vh is the printable height of one sheet, whatever paper
+           margins the print dialog applies. The downloaded PDF keeps its own
+           full-A5 letterhead layout (.pdf-export) above. */
+        body:not(.pdf-export) .page {
+          height: 100vh !important;
+          max-height: 100vh !important;
+        }
+
+        /* The page box sizes to its content; fitToOneSheet caps the .fit-wrap
+    inside at one printable page, so the page box can never exceed one sheet of paper, whatever the paper size or margins are. */
+        .page {
+          width: 100%;
+          max-width: none;
+          height: auto !important;
+          min-height: 0 !important;
+          margin: 0 !important;
+          padding: 8mm 6mm !important;
+          box-shadow: none;
+          display: flex !important;
+          flex-direction: column !important;
+          justify-content: space-between !important;
+          overflow: hidden !important;
+        }
+        .page + .page {
+          break-before: page;
+          page-break-before: always;
+        }
+        .fit-wrap {
+          flex: 1 1 auto;
+          display: flex;
+          flex-direction: column;
+          /* The explicit height set by fitToOneSheet is the box the paginator
+             sees - it never exceeds one printable page. */
+          height: var(--fit-height, auto) !important;
+          overflow: hidden !important;
+        }
+        .sheet {
+          flex: 1 1 auto;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        .receipt-content {
+          margin-top: auto !important;
+          margin-bottom: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar no-print">
+      <p id="toolbar-note">Loading receipt...</p>
+      <label for="print-size">Text size</label>
+      <select id="print-size" aria-label="Receipt text size">
+        <option value="12px">Compact</option>
+        <option value="13px" selected>Standard</option>
+        <option value="14px">Large</option>
+        <option value="15px">Extra large</option>
+        <option value="16px">Maximum</option>
+      </select>
+      <button type="button" class="primary" id="btn-print">Print</button>
+      <label
+        class="toolbar-option"
+        for="download-duplicate"
+        title="Tick to stamp DUPLICATE on the downloaded PDF. Printing on paper is not affected."
+      >
+        <input type="checkbox" id="download-duplicate" />
+        DUPLICATE on Download PDF
+      </label>
+      <button type="button" id="btn-download">Download PDF</button>
+      <button type="button" id="btn-close">Close</button>
+    </div>
+
+    <div id="root"></div>
+
+    <script>
+      (function () {
+        var root = document.getElementById('root');
+        var note = document.getElementById('toolbar-note');
+        var downloadDuplicate = document.getElementById('download-duplicate');
+        var RENDER_VERSION = 2;
+
+        var embeddedReceipts = window.__HMIS_RECEIPT_DATA__ || null;
+        var params = new URLSearchParams(window.location.search);
+        var autoPrint = params.get('autoprint') === '1';
+        var dupParam = params.get('dup');
+        downloadDuplicate.checked = params.get('dl_dup') === '1';
+        var withLetterhead = params.get('branding') === 'clinic';
+        /* pdf=1 is only added by the server-side PDF renderer. Screen
+           previews and Ctrl+P prints never carry it, so the logo, clinic
+           name and address only appear in the downloaded PDF. */
+        var pdfExport = withLetterhead && params.get('pdf') === '1';
+        var patientIdParam = params.get('patientId');
+        var receiptIds = (params.get('ids') || '')
+          .split(',')
+          .map(function (id) {
+            return Number(id);
+          })
+          .filter(function (id) {
+            return Number.isInteger(id) && id > 0;
+          });
+        var duplicateFlags = (params.get('dups') || '').split(',');
+        var batchReceipts = [];
+        var match = window.location.pathname.match(/\/print\/receipt\/(\d+)/);
+        var receiptId = match ? match[1] : null;
+        if (withLetterhead) document.body.classList.add('with-letterhead');
+        if (pdfExport) document.body.classList.add('pdf-export');
+
+        function money(value) {
+          var n = Math.round(Number(value || 0) * 100) / 100;
+          return n === 0
+            ? 'Nil'
+            : new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2,
+              }).format(n);
+        }
+
+        function moneyOrNil(value) {
+          var n = Math.round(Number(value || 0) * 100) / 100;
+          return n === 0 ? 'Nil' : money(n);
+        }
+
+        function esc(value) {
+          if (value === null || value === undefined) return '';
+          return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function formatDate(iso) {
+          if (!iso) return '';
+          var parts = String(iso).slice(0, 10).split('-');
+          if (parts.length !== 3) return String(iso);
+          var months = [
+            'Jan',
+            'Feb',
+            'Mar',
+            'Apr',
+            'May',
+            'Jun',
+            'Jul',
+            'Aug',
+            'Sep',
+            'Oct',
+            'Nov',
+            'Dec',
+          ];
+          return parts[2] + '-' + months[Number(parts[1]) - 1] + '-' + parts[0];
+        }
+
+        function fail(message) {
+          root.innerHTML =
+            '<div class="state"><h2 style="margin:0 0 8px">Receipt could not be opened</h2>' +
+            '<p style="color:#5b6b7c;font-size:13px">' +
+            esc(message) +
+            '</p><p style="margin-top:16px"><a href="/">Back to the billing desk</a></p></div>';
+          note.textContent = 'Nothing to print.';
+          document.getElementById('btn-print').disabled = true;
+          document.getElementById('btn-download').disabled = true;
+        }
+
+        function showPrintError(err) {
+          note.textContent = 'Could not prepare output: ' + (err.message || 'Unknown error.');
+          note.style.color = '#ffd3d3';
+        }
+
+        function render(receipt, isDuplicate, append) {
+          var items = receipt.items || [];
+          var rows = items
+            .map(function (item, index) {
+              var qtySuffix = Number(item.qty) > 1 ? ' x ' + Number(item.qty) : '';
+              return (
+                '<tr>' +
+                '<td class="sr">' +
+                (index + 1) +
+                '.</td>' +
+                '<td>' +
+                esc(item.description) +
+                qtySuffix +
+                '</td>' +
+                '<td class="amount">' +
+                money(item.amount) +
+                '</td>' +
+                '</tr>'
+              );
+            })
+            .join('');
+          if (!rows) {
+            rows =
+              '<tr><td class="sr"></td><td colspan="2" style="color:#5b6b7c">No charges recorded.</td></tr>';
+          }
+
+          var markup =
+            '<div class="page"><div class="fit-wrap"><div class="sheet">' +
+            '<header class="clinic-header">' +
+            '<div class="clinic-brand">' +
+            '<img src="/assets/logo.png" alt="Retina &amp; Eyecare Centre">' +
+            '<h1><span>RETINA &amp;</span><span>EYECARE</span><span>CENTRE</span></h1>' +
+            '</div>' +
+            '</header>' +
+            '<main class="receipt-content">' +
+            '<div class="title-wrap">' +
+            '<h2>Receipt</h2>' +
+            (isDuplicate ? '<div class="duplicate visible">Duplicate</div>' : '') +
+            (receipt.postOp ? '<div class="receipt-kind">POST-OP · NO CHARGE</div>' : '') +
+            '</div>' +
+            '<section class="patient">' +
+            '<div class="fields">' +
+            '<div class="row"><span class="lbl">Name</span><span class="val">' +
+            esc(receipt.patient.displayName) +
+            '</span></div>' +
+            '<div class="row"><span class="lbl">Mobile</span><span class="val">' +
+            esc(receipt.patient.mobile || '-') +
+            '</span></div>' +
+            '</div>' +
+            '<div class="fields">' +
+            '<div class="row"><span class="lbl">MR No.</span><span class="val" style="font-family:Consolas,monospace">' +
+            esc(receipt.patient.mrNo) +
+            '</span></div>' +
+            '<div class="row"><span class="lbl">S.No.</span><span class="val" style="font-family:Consolas,monospace">' +
+            esc(receipt.sno) +
+            '</span></div>' +
+            '</div>' +
+            '<div class="date-block">' +
+            '<span class="lbl">Date:</span> ' +
+            '<span class="val">' +
+            formatDate(receipt.date) +
+            '</span>' +
+            '</div>' +
+            '</section>' +
+            '<table class="items">' +
+            '<thead><tr><th class="sr"></th><th>Description</th><th class="amount">Charges</th></tr></thead>' +
+            '<tbody>' +
+            rows +
+            '</tbody>' +
+            '</table>' +
+            '<section class="summary">' +
+            '<div class="totals">' +
+            (Number(receipt.discount || 0) > 0
+              ? '<div class="trow"><span class="k">Sub-total</span><span class="v">' +
+                money(receipt.subtotal) +
+                '</span></div>' +
+                '<div class="trow"><span class="k">Discount</span><span class="v">&minus; ' +
+                money(receipt.discount) +
+                '</span></div>'
+              : '') +
+            '<div class="trow grand"><span class="k">Total</span><span class="v">' +
+            money(receipt.total) +
+            '</span></div>' +
+            '<div class="trow"><span class="k">Paid</span><span class="v">' +
+            money(receipt.paid) +
+            '</span></div>' +
+            '<div class="trow"><span class="k">Balance</span><span class="v">' +
+            moneyOrNil(receipt.balance) +
+            '</span></div>' +
+            '</div>' +
+            '</section>' +
+            '</main>' +
+            '<footer class="clinic-footer">' +
+            '<div class="footer-rule"></div>' +
+            '<div class="footer-address">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>' +
+            '<span>63C, Lane 2, Al Murtaza Commercial Area, D.H.A Phase 8, Karachi, 75500</span>' +
+            '</div>' +
+            '<div class="footer-contact">' +
+            '<span class="contact-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.2 11 11 0 0 0 3.5.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17.9 17.9 0 0 1 3 5.1a1 1 0 0 1 1-1h3.4a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.5 1 1 0 0 1-.2 1z"/></svg>+92-3062319393</span>' +
+            '<span class="contact-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h18v13H3z"/><path d="m3.5 6.5 8.5 6.7 8.5-6.7"/></svg>rehman.siddiqui@retina-eyecare.com</span>' +
+            '<span class="contact-item"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>retina-eyecare.com</span>' +
+            '</div>' +
+            '</footer>' +
+            '</div></div></div>';
+
+          if (append) root.insertAdjacentHTML('beforeend', markup);
+          else root.innerHTML = markup;
+
+          note.innerHTML =
+            (isDuplicate ? '<strong>DUPLICATE</strong> &middot; ' : '') +
+            'S.No. ' +
+            esc(receipt.sno) +
+            ' &middot; ' +
+            esc(receipt.patient.displayName) +
+            ' &middot; printed ' +
+            (receipt.printCount || 0) +
+            ' time(s)';
+          document.title = 'Receipt ' + receipt.sno + ' - ' + receipt.patient.fullName;
+          fitToOneSheet();
+        }
+
+        var PRINT_PAGE_PAD_MM = 16; /* .page vertical padding in print (8mm top + 8mm bottom) */
+        var PRINT_DEFAULT_MARGIN_MM = 10; /* Chrome preview "Default" margin, per side */
+        var SAFE_PRINT_MM = 210 - 2 * PRINT_DEFAULT_MARGIN_MM - PRINT_PAGE_PAD_MM - 2; /* = 172mm */
+        var PRINT_MEASURE_WIDTH_MM = 148 - 2 * PRINT_DEFAULT_MARGIN_MM; /* = 128mm */
+        /* Downloaded PDF: @page margin is 0, so the sheet is the full A5 page.
+           Height is 209mm (1mm short of A5 so Chromium never spills onto a
+           blank second sheet); the usable band between the 8mm paddings is
+           193mm. It is measured at the full 148mm page width. */
+        var PDF_PAGE_HEIGHT_MM = 209;
+        var PDF_AVAILABLE_MM = PDF_PAGE_HEIGHT_MM - PRINT_PAGE_PAD_MM; /* = 193mm */
+        var PDF_MEASURE_WIDTH_MM = 148;
+
+        function fitToOneSheet() {
+          var pages = root.querySelectorAll('.page');
+          if (!pages.length) return 1;
+          var firstScale = 1;
+          var isPdfExport = document.body.classList.contains('pdf-export');
+          pages.forEach(function (page, index) {
+            var sheet = page.querySelector('.sheet');
+            if (!sheet) return;
+
+            /* Clear the previous fit BEFORE measuring.  A second print in the
+               same window would otherwise measure the already-capped wrapper
+               instead of the sheet's real height, drop the scale, and print
+               a second page. */
+            page.style.removeProperty('--fit-zoom');
+            page.style.removeProperty('--fit-height');
+            page.classList.remove('is-scaled');
+
+            /* Measure at the worst-case print geometry (Default margins), not
+               at the window width: a 900 px popup and a maximized tab must
+               compute the same scale.  The print padding is applied so the
+               wrapped lines match what the paper will show.  The PDF export
+               uses the full A5 page (margin 0), so it measures at 148mm. */
+            var previousWidth = page.style.width;
+            var previousHeight = page.style.height;
+            var previousMinHeight = page.style.minHeight;
+            var previousPadding = page.style.padding;
+            var previousHeightPriority = page.style.getPropertyPriority('height');
+            if (isPdfExport) {
+              page.style.width = PDF_MEASURE_WIDTH_MM + 'mm';
+              /* CSS pins the PDF export page to 209mm; release it while
+                 measuring so the sheet reports its natural height. */
+              page.style.setProperty('height', 'auto', 'important');
+            } else {
+              page.style.width = PRINT_MEASURE_WIDTH_MM + 'mm';
+              page.style.height = 'auto';
+            }
+            page.style.minHeight = '0';
+            page.style.padding = '8mm 6mm';
+
+            var heightPx = sheet.getBoundingClientRect().height;
+
+            page.style.width = previousWidth;
+            if (isPdfExport) {
+              if (previousHeight) page.style.setProperty('height', previousHeight, previousHeightPriority);
+              else page.style.removeProperty('height');
+            } else {
+              page.style.height = previousHeight;
+            }
+            page.style.minHeight = previousMinHeight;
+            page.style.padding = previousPadding;
+
+            var heightMm = (heightPx / 96) * 25.4;
+            var availableMm = isPdfExport ? PDF_AVAILABLE_MM : SAFE_PRINT_MM;
+            if (heightMm > availableMm) {
+              var scale = availableMm / heightMm;
+              /* The paginator sees the wrapper's explicit height - never more
+                 than one printable page.  The sheet inside is only visually
+                 scaled by the transform (transform, never the CSS zoom
+                 property: Chromium paginates zoomed boxes by their unzoomed
+                 height, which is what created the second page). */
+              page.style.setProperty('--fit-zoom', String(scale));
+              page.style.setProperty('--fit-height', Math.ceil(heightPx * scale) + 'px');
+              page.classList.add('is-scaled');
+              if (index === 0) firstScale = scale;
+            }
+          });
+          return firstScale;
+        }
+
+        window.addEventListener('beforeprint', fitToOneSheet);
+
+        async function getReceipt(id) {
+          if (embeddedReceipts && Object.prototype.hasOwnProperty.call(embeddedReceipts, String(id))) {
+            return embeddedReceipts[String(id)];
+          }
+          var response;
+          try {
+            response = await fetch('/api/receipts/' + id, { credentials: 'same-origin' });
+          } catch (err) {
+            throw new Error(
+              'Cannot reach the clinic server. Check this computer is connected to the clinic network.'
+            );
+          }
+          if (response.status === 401) {
+            throw new Error(
+              'Your session has ended. Sign in again and reopen the receipt. (The printable copy is not cached.)'
+            );
+          }
+          var receiptJson = await response.json();
+          if (!response.ok || !receiptJson.ok) {
+            throw new Error(receiptJson.error || 'The receipt could not be found.');
+          }
+          return receiptJson.data;
+        }
+
+        function updateBatchNote() {
+          note.style.color = '';
+          note.textContent =
+            receiptIds.length +
+            ' receipt(s) for this patient. Choose Print for paper, or tick/untick DUPLICATE on Download PDF and click Download PDF.';
+        }
+
+        function renderBatchFromCheckbox() {
+          if (!receiptIds.length || !batchReceipts.length) return;
+          if (!document.body.classList.contains('with-letterhead')) return;
+          root.innerHTML = '';
+          batchReceipts.forEach(function (receipt) {
+            render(receipt, downloadDuplicate.checked, true);
+          });
+          updateBatchNote();
+          document.title = 'Patient receipts (' + batchReceipts.length + ') - Retina & Eyecare Centre';
+        }
+
+        async function loadBatch() {
+          var rawIds = (params.get('ids') || '').split(',');
+          if (
+            !rawIds.length ||
+            rawIds.some(function (id) {
+              return !/^\d+$/.test(id) || Number(id) <= 0;
+            }) ||
+            new Set(receiptIds).size !== receiptIds.length ||
+            receiptIds.length !== rawIds.length
+          ) {
+            throw new Error('The receipt list is invalid. Reopen patient history and try again.');
+          }
+          if (
+            duplicateFlags.length !== receiptIds.length ||
+            duplicateFlags.some(function (flag) {
+              return flag !== '0' && flag !== '1';
+            })
+          ) {
+            throw new Error(
+              'The receipt print status could not be verified. Reopen patient history and try again.'
+            );
+          }
+          batchReceipts = [];
+          for (var index = 0; index < receiptIds.length; index += 1) {
+            var receipt = await getReceipt(receiptIds[index]);
+            batchReceipts.push(receipt);
+            render(receipt, duplicateFlags[index] === '1', true);
+          }
+          updateBatchNote();
+          document.title = 'Patient receipts (' + receiptIds.length + ') - Retina & Eyecare Centre';
+        }
+
+        async function load() {
+          try {
+            if (params.has('ids')) {
+              await loadBatch();
+            } else {
+              if (!receiptId) throw new Error('No receipt id was supplied in the address.');
+              var receipt = await getReceipt(receiptId);
+              var isDuplicate =
+                dupParam === null ? Number(receipt.printCount) > 0 : dupParam === '1';
+              render(receipt, isDuplicate, false);
+            }
+            if (autoPrint) {
+              setTimeout(function () {
+                window.print();
+              }, 350);
+            }
+          } catch (err) {
+            fail(err.message || 'The receipt could not be opened.');
+          }
+        }
+
+        async function downloadPdf(url, body, fallbackName) {
+          var response;
+          try {
+            response = await fetch(url, {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { Accept: 'application/pdf', 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            });
+          } catch (err) {
+            throw new Error(
+              'Cannot reach the clinic server. Check this computer is connected to the clinic network.'
+            );
+          }
+          if (response.status === 401) {
+            throw new Error('Your session has ended. Sign in again and reopen the receipt.');
+          }
+          if (!response.ok) {
+            var message = 'Could not create the PDF (' + response.status + ').';
+            try {
+              var payload = await response.json();
+              if (payload && payload.error) message = payload.error;
+            } catch (err) {}
+            throw new Error(message);
+          }
+          var encodedName = response.headers.get('X-Download-Filename');
+          var filename = fallbackName || 'Receipt.pdf';
+          if (encodedName) {
+            try {
+              filename = decodeURIComponent(encodedName);
+            } catch (err) {}
+          }
+          var blob = await response.blob();
+          var objectUrl = URL.createObjectURL(blob);
+          var link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(function () {
+            URL.revokeObjectURL(objectUrl);
+          }, 2000);
+          return filename;
+        }
+
+        async function downloadCurrentPdf() {
+          var button = document.getElementById('btn-download');
+          if (button.disabled) return;
+          var originalLabel = button.textContent;
+          button.disabled = true;
+          button.textContent = 'Preparing PDF...';
+          note.style.color = '';
+          note.textContent = 'Preparing the PDF...';
+          try {
+            var duplicate = downloadDuplicate.checked;
+            if (params.has('ids')) {
+              if (!patientIdParam || !/^\d+$/.test(patientIdParam)) {
+                throw new Error('Patient history is missing. Reopen the patient record and try again.');
+              }
+              await downloadPdf(
+                '/api/receipts/pdf-patient',
+                {
+                  patientId: Number(patientIdParam),
+                  duplicate: duplicate,
+                  renderVersion: RENDER_VERSION,
+                },
+                'Patient receipts.pdf'
+              );
+              note.textContent =
+                (duplicate ? 'DUPLICATE stamped PDF' : 'Clean PDF') +
+                ' downloaded for ' +
+                receiptIds.length +
+                ' receipt(s).';
+            } else {
+              if (!receiptId) throw new Error('No receipt id was supplied in the address.');
+              await downloadPdf(
+                '/api/receipts/' + receiptId + '/pdf',
+                { duplicate: duplicate, renderVersion: RENDER_VERSION },
+                'Receipt.pdf'
+              );
+              note.textContent = duplicate
+                ? 'PDF downloaded with DUPLICATE stamp.'
+                : 'Clean PDF downloaded.';
+            }
+          } catch (err) {
+            showPrintError(err);
+          } finally {
+            button.disabled = false;
+            button.textContent = originalLabel;
+          }
+        }
+
+        async function prepareBatchPrint() {
+          if (!patientIdParam || !/^\d+$/.test(patientIdParam)) {
+            throw new Error('Patient history is missing. Reopen the patient record and try again.');
+          }
+          var response = await fetch('/api/receipts/print-patient', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ patientId: Number(patientIdParam), renderVersion: RENDER_VERSION }),
+          });
+          var result = await response.json();
+          if (!response.ok || !result.ok)
+            throw new Error(result.error || 'Could not register receipt printing.');
+          if (!result.data.receipts.length) throw new Error('This patient has no receipts to print.');
+          var next = new URL(window.location.href);
+          next.searchParams.set(
+            'ids',
+            result.data.receipts
+              .map(function (receipt) {
+                return receipt.id;
+              })
+              .join(',')
+          );
+          next.searchParams.set(
+            'dups',
+            result.data.receipts
+              .map(function (receipt) {
+                return receipt.isDuplicate ? '1' : '0';
+              })
+              .join(',')
+          );
+          next.searchParams.set('autoprint', '1');
+          next.searchParams.delete('branding');
+          next.searchParams.delete('dl_dup');
+          window.location.replace(next.toString());
+        }
+
+        async function prepareSinglePrint() {
+          var response = await fetch('/api/receipts/' + receiptId + '/print', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ renderVersion: RENDER_VERSION }),
+          });
+          var result = await response.json();
+          if (!response.ok || !result.ok)
+            throw new Error(result.error || 'Could not register receipt printing.');
+          withLetterhead = false;
+          document.body.classList.remove('with-letterhead');
+          document.body.classList.remove('pdf-export');
+          render(result.data.receipt, result.data.isDuplicate, false);
+          window.print();
+        }
+
+        function handlePrint() {
+          if (params.has('ids')) {
+            prepareBatchPrint().catch(showPrintError);
+          } else {
+            prepareSinglePrint().catch(showPrintError);
+          }
+        }
+
+        document.getElementById('btn-print').addEventListener('click', handlePrint);
+        document.getElementById('btn-download').addEventListener('click', downloadCurrentPdf);
+        downloadDuplicate.addEventListener('change', renderBatchFromCheckbox);
+        document.getElementById('btn-close').addEventListener('click', function () {
+          window.close();
+        });
+        document.getElementById('print-size').addEventListener('change', function () {
+          document.documentElement.style.setProperty('--receipt-font-size', this.value);
+          fitToOneSheet();
+        });
+
+        load();
+      })();
+    </script>
+  </body>
+</html>

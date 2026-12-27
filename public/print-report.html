@@ -1,0 +1,576 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Report &middot; Retina &amp; Eyecare Centre</title>
+    <link rel="icon" href="/assets/logo.png" type="image/png" />
+    <link rel="stylesheet" href="/css/print-report.css" />
+    <style id="page-style">@page { size: A4 portrait; margin: 8mm; }</style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <span class="title" id="toolbar-title">Report</span>
+      <span class="spacer"></span>
+      <span class="hint">Choose "Save as PDF" in the print dialog to export a PDF.</span>
+      <button type="button" class="primary" id="btn-print">Print / Save as PDF</button>
+      <button type="button" id="btn-close">Close</button>
+    </div>
+
+    <div id="root"></div>
+
+    <script>
+      (function () {
+        var root = document.getElementById('root');
+
+        var params = new URLSearchParams(window.location.search);
+        var requested = params.get('type');
+        var type = requested === 'dashboard' || requested === 'expenses' ? requested : 'receipts';
+
+        // Everything except "type" is forwarded to the API as a filter.
+        var apiQuery = new URLSearchParams();
+        params.forEach(function (value, key) {
+          if (key !== 'type' && value) apiQuery.append(key, value);
+        });
+        var qs = apiQuery.toString();
+
+        document.body.classList.add(type === 'receipts' ? 'landscape' : 'portrait');
+        document.getElementById('page-style').textContent =
+          type === 'receipts'
+            ? '@page { size: A4 landscape; margin: 8mm; }'
+            : '@page { size: A4 portrait; margin: 8mm; }';
+
+        document.getElementById('toolbar-title').textContent =
+          type === 'receipts'
+            ? 'Receipts register'
+            : type === 'expenses'
+              ? 'Expense report'
+              : 'Dashboard report';
+
+        function money(value) {
+          var n = Math.round(Number(value || 0) * 100) / 100;
+          return n === 0
+            ? 'Nil'
+            : new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
+        }
+
+        function moneyOrNil(value) {
+          var n = Math.round(Number(value || 0) * 100) / 100;
+          return n === 0 ? 'Nil' : money(n);
+        }
+
+        function esc(value) {
+          if (value === null || value === undefined) return '';
+          return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function longDate(isoDate) {
+          var p = String(isoDate).split('-');
+          var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          return p.length === 3 ? String(Number(p[2])).padStart(2, '0') + '-' + months[Number(p[1]) - 1] + '-' + p[0] : isoDate;
+        }
+
+        function shortDate(isoDate) {
+          return longDate(String(isoDate).slice(0, 10));
+        }
+
+        function rangeText(from, to) {
+          if (from && to && from === to) return longDate(from);
+          if (from && to) return longDate(from) + '  -  ' + longDate(to);
+          if (from) return 'From ' + longDate(from);
+          if (to) return 'Up to ' + longDate(to);
+          return 'All dates';
+        }
+
+        function fail(message) {
+          root.innerHTML =
+            '<div class="state"><h2 style="margin:0 0 8px">Report unavailable</h2>' +
+            '<p style="color:#5b6b7c;font-size:13px">' + esc(message) + '</p>' +
+            '<p style="margin-top:16px"><a href="/">Back to the billing desk</a></p></div>';
+        }
+
+        function rowsOrEmpty(rows, colspan, message) {
+          if (!rows.length) return '<tr><td colspan="' + colspan + '" class="empty">' + esc(message) + '</td></tr>';
+          return rows;
+        }
+
+        function letterhead(clinic) {
+          return (
+            '<header class="letterhead">' +
+            '<div class="brand">' +
+            '<img src="/assets/logo.png" alt="" />' +
+            '<div><h1>' + esc(clinic.name || 'RETINA & EYECARE CENTRE') + '</h1>' +
+            '<p class="sub">Eye &amp; Retina Specialists</p></div>' +
+            '</div>' +
+            '<div class="doctor">' +
+            '<div class="name">' + esc(clinic.doctorName || '') + '</div>' +
+            '<div class="quals">' + esc(clinic.doctorQualifications || '') + '</div>' +
+            '<div class="role">' + esc(clinic.doctorTitle || '') + '</div>' +
+            '<div class="tags">' + esc(clinic.doctorTags || '') + '</div>' +
+            '</div>' +
+            '</header>' +
+            '<div class="rule"></div>'
+          );
+        }
+
+        function footer(clinic, signatures) {
+          return (
+            (signatures
+              ? '<div class="signatures">' +
+                '<div class="box">Prepared by</div>' +
+                '<div class="box">Checked by</div>' +
+                '<div class="box">Approved by</div>' +
+                '</div>'
+              : '') +
+            '<div class="address-bar">' +
+            '<strong>' + esc(clinic.address || '') + '</strong><br />' +
+            esc(clinic.phone || '') + ' &nbsp;|&nbsp; ' + esc(clinic.email || '') +
+            ' &nbsp;|&nbsp; ' + esc(clinic.website || '') +
+            '</div>'
+          );
+        }
+
+        /* ----------------------------- receipts ------------------------------ */
+
+        function renderReceipts(payload, clinic, doctorName, printedAt) {
+          var rows = payload.rows || [];
+          var meta = payload.meta || {};
+
+          var body = rowsOrEmpty(
+            rows.map(function (r) {
+              return (
+                '<tr>' +
+                '<td>' + esc(r.sno) + '</td>' +
+                '<td>' + shortDate(r.date) + '</td>' +
+                '<td>' + esc(r.createdAt ? String(r.createdAt).slice(11, 16) : '') + '</td>' +
+                '<td>' + esc(r.displayPatientName || r.patientName) + (r.status === 'void' ? ' <span style="color:#a3231c">(cancelled)</span>' : '') + '</td>' +
+                '<td>' + esc(r.mrNo) + '</td>' +
+                '<td>' + esc(r.mobile || '-') + '</td>' +
+                '<td>' + esc(r.doctorName || '-') + '</td>' +
+                '<td>' + esc(r.paymentMode) + '</td>' +
+                '<td class="num">' + money(r.total) + '</td>' +
+                '<td class="num">' + money(r.paid) + '</td>' +
+                '<td class="num">' + moneyOrNil(r.balance) + '</td>' +
+                '</tr>'
+              );
+            }),
+            11,
+            'No receipts match these filters.'
+          );
+
+          var filterBits = [];
+          if (doctorName) filterBits.push('Doctor: ' + esc(doctorName));
+          if (apiQuery.get('paymentMode')) filterBits.push('Mode: ' + esc(apiQuery.get('paymentMode')));
+          if (apiQuery.get('q')) filterBits.push('Search: ' + esc(apiQuery.get('q')));
+          filterBits.push(
+            'Status: ' + (meta.status === 'void' ? 'Cancelled only' : meta.status === 'all' ? 'All' : 'Active only')
+          );
+
+          root.innerHTML =
+            '<div class="sheet">' +
+            letterhead(clinic) +
+            '<div class="title-wrap">' +
+            '<h2>Receipts register</h2>' +
+            '<div class="when">' + esc(rangeText(meta.from, meta.to)) + '</div>' +
+            '<div class="meta">' + filterBits.join(' &middot; ') + ' &middot; prepared ' + esc(printedAt) + '</div>' +
+            '</div>' +
+
+            '<div class="tiles">' +
+            '<div class="tile"><div class="k">Receipts</div><div class="v">' + meta.count + '</div></div>' +
+            '<div class="tile"><div class="k">Total billed</div><div class="v">' + money(meta.totals.amount) + '</div></div>' +
+            '<div class="tile"><div class="k">Received</div><div class="v">' + money(meta.totals.paid) + '</div></div>' +
+            '<div class="tile"><div class="k">Outstanding</div><div class="v ' + (meta.totals.balance === 0 ? 'good' : 'bad') + '">' +
+            moneyOrNil(meta.totals.balance) + '</div></div>' +
+            '</div>' +
+
+            '<section class="block" style="margin-top:14px">' +
+            '<table class="data register">' +
+            '<thead><tr>' +
+            '<th>S.No.</th><th>Date</th><th>Time</th><th>Patient</th><th>MR No.</th><th>Mobile</th>' +
+            '<th>Doctor</th><th>Mode</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th>' +
+            '</tr></thead>' +
+            '<tbody>' + body + '</tbody>' +
+            '<tfoot><tr><td colspan="8">Total</td>' +
+            '<td class="num">' + money(meta.totals.amount) + '</td>' +
+            '<td class="num">' + money(meta.totals.paid) + '</td>' +
+            '<td class="num">' + moneyOrNil(meta.totals.balance) + '</td></tr></tfoot>' +
+            '</table>' +
+            '</section>' +
+
+            footer(clinic, false) +
+            '</div>';
+        }
+
+        /* ------------------------------ expenses ----------------------------- */
+
+        function renderExpenses(payload, clinic, printedAt) {
+          var rows = payload.rows || [];
+          var meta = payload.meta || {};
+          var byCategory = payload.byCategory || [];
+
+          var categoryRows = rowsOrEmpty(
+            byCategory.map(function (c) {
+              return (
+                '<tr><td>' + esc(c.category) + '</td>' +
+                '<td class="ctr">' + c.count + '</td>' +
+                '<td class="num">' + money(c.amount) + '</td></tr>'
+              );
+            }),
+            3,
+            'No expenses recorded in this range.'
+          );
+
+          var body = rowsOrEmpty(
+            rows.map(function (r) {
+              return (
+                '<tr>' +
+                '<td>' + shortDate(r.date) + '</td>' +
+                '<td>' + esc(r.category) + '</td>' +
+                '<td>' + esc(r.description || '-') + '</td>' +
+                '<td>' + esc(r.addedBy || '-') + '</td>' +
+                '<td class="num">' + money(r.amount) + '</td>' +
+                '</tr>'
+              );
+            }),
+            8,
+            'No expenses recorded in this range.'
+          );
+
+          var filterBits = [];
+          if (meta.category) filterBits.push('Category: ' + esc(meta.category));
+          filterBits.push('Internal management report');
+
+          root.innerHTML =
+            '<div class="sheet">' +
+            letterhead(clinic) +
+            '<div class="title-wrap">' +
+            '<h2>Expense report</h2>' +
+            '<div class="when">' + esc(rangeText(meta.from, meta.to)) + '</div>' +
+            '<div class="meta">' + filterBits.join(' &middot; ') + ' &middot; prepared ' + esc(printedAt) + '</div>' +
+            '</div>' +
+
+            '<div class="tiles">' +
+            '<div class="tile"><div class="k">Total spent</div><div class="v">' + money(meta.total) + '</div></div>' +
+            '<div class="tile"><div class="k">Entries</div><div class="v">' + meta.count + '</div></div>' +
+            '<div class="tile"><div class="k">Categories used</div><div class="v">' + byCategory.length + '</div></div>' +
+            '<div class="tile"><div class="k">Average per entry</div><div class="v">' +
+            money(meta.count ? meta.total / meta.count : 0) + '</div></div>' +
+            '</div>' +
+
+            '<section class="block" style="margin-top:14px">' +
+            '<h3 class="section-title">Expenses by category</h3>' +
+            '<table class="data">' +
+            '<thead><tr><th>Category</th><th class="ctr">Entries</th><th class="num">Amount</th></tr></thead>' +
+            '<tbody>' + categoryRows + '</tbody>' +
+            '<tfoot><tr><td colspan="2">Total</td><td class="num">' + money(meta.total) + '</td></tr></tfoot>' +
+            '</table>' +
+            '</section>' +
+
+            '<section class="block" style="margin-top:14px">' +
+            '<h3 class="section-title">Expense register <span class="note">' + meta.count + ' entry(ies)</span></h3>' +
+            '<table class="data register">' +
+            '<thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Added by</th><th class="num">Amount</th></tr></thead>' +
+            '<tbody>' + body + '</tbody>' +
+            '<tfoot><tr><td colspan="4">Total</td><td class="num">' + money(meta.total) + '</td></tr></tfoot>' +
+            '</table>' +
+            '</section>' +
+
+            '<div class="grand">' +
+            '<div class="item"><div class="k">Total spent</div><div class="v">' + money(meta.total) + '</div></div>' +
+            '<div class="item"><div class="k">Entries</div><div class="v">' + meta.count + '</div></div>' +
+            '<div class="item"><div class="k">Days</div><div class="v">' + (meta.days || '-') + '</div></div>' +
+            '<div class="item"><div class="k">Average per day</div><div class="v">' +
+            money(meta.days ? meta.total / meta.days : 0) + '</div></div>' +
+            '</div>' +
+
+            footer(clinic, true) +
+            '</div>';
+        }
+
+        /* ----------------------------- dashboard ----------------------------- */
+
+        function renderDashboard(data, clinic, doctorName, printedAt) {
+          var sales = data.sales;
+          var expenses = data.expenses;
+
+          var doctorRows = rowsOrEmpty(
+            (data.byDoctor || []).map(function (d) {
+              return (
+                '<tr><td>' + esc(d.doctorName) + '</td>' +
+                '<td class="ctr">' + d.visits + '</td>' +
+                '<td class="ctr">' + d.receipts + '</td>' +
+                '<td class="num">' + money(d.total) + '</td>' +
+                '<td class="num">' + moneyOrNil(d.balance) + '</td></tr>'
+              );
+            }),
+            5,
+            'No receipts in this range.'
+          );
+
+          var modeRows = rowsOrEmpty(
+            (data.byPaymentMode || []).map(function (m) {
+              var afterExpenses =
+                m.mode === 'Cash'
+                  ? data.paymentBalances.cash.balance
+                  : m.mode === 'Card'
+                    ? data.paymentBalances.card.balance
+                    : data.paymentBalances.online.balance;
+              return (
+                '<tr><td>' + esc(m.mode) + '</td>' +
+                '<td class="ctr">' + m.receipts + '</td>' +
+                '<td class="num">' + money(m.total) + '</td>' +
+                '<td class="num">' + money(m.paid) + '</td>' +
+                '<td class="num">' + money(afterExpenses) + '</td></tr>'
+              );
+            }),
+            5,
+            'No receipts in this range.'
+          );
+
+          var diagRows = rowsOrEmpty(
+            (data.diagnostics || { groups: [] }).groups.map(function (g) {
+              return (
+                '<tr><td>' + esc(g.group) + '</td>' +
+                '<td class="ctr">' + g.receipts + '</td>' +
+                '<td class="ctr">' + g.lines + '</td>' +
+                '<td class="num">' + money(g.amount) + '</td></tr>'
+              );
+            }),
+            4,
+            'No diagnostic tests billed in this range.'
+          );
+
+          var categoryRows = rowsOrEmpty(
+            (data.byCategory || []).map(function (c) {
+              return (
+                '<tr><td>' + esc(c.category) + '</td>' +
+                '<td class="ctr">' + c.receipts + '</td>' +
+                '<td class="ctr">' + c.lines + '</td>' +
+                '<td class="num">' + money(c.amount) + '</td></tr>'
+              );
+            }),
+            4,
+            'Nothing billed in this range.'
+          );
+
+          var topRows = rowsOrEmpty(
+            (data.topServices || []).map(function (s) {
+              return (
+                '<tr><td>' + esc(s.category || 'Uncategorised') + '</td>' +
+                '<td>' + esc(s.description) + '</td>' +
+                '<td class="ctr">' + s.lines + '</td>' +
+                '<td class="num">' + money(s.amount) + '</td></tr>'
+              );
+            }),
+            4,
+            'Nothing billed in this range.'
+          );
+
+          var dailyRows = rowsOrEmpty(
+            (data.daily || []).map(function (d) {
+              return (
+                '<tr><td>' + shortDate(d.date) + '</td>' +
+                '<td class="ctr">' + d.receipts + '</td>' +
+                '<td class="num">' + money(d.total) + '</td>' +
+                '<td class="num">' + money(d.paid) + '</td>' +
+                '<td class="num">' + moneyOrNil(d.discount) + '</td>' +
+                '<td class="num">' + moneyOrNil(d.outstanding) + '</td>' +
+                '<td class="num">' + money(d.expenses) + '</td>' +
+                '<td class="num">' + money(d.net) + '</td></tr>'
+              );
+            }),
+            8,
+            'No activity in this range.'
+          );
+
+          var filterBits = [];
+          if (doctorName) filterBits.push('Doctor: ' + esc(doctorName));
+          if (apiQuery.get('paymentMode')) filterBits.push('Mode: ' + esc(apiQuery.get('paymentMode')));
+          filterBits.push('Internal management report');
+
+          root.innerHTML =
+            '<div class="sheet">' +
+            letterhead(clinic) +
+            '<div class="title-wrap">' +
+            '<h2>Dashboard report</h2>' +
+            '<div class="when">' + esc(rangeText(data.range.from, data.range.to)) + '</div>' +
+            '<div class="meta">' + filterBits.join(' &middot; ') + ' &middot; prepared ' + esc(printedAt) + '</div>' +
+            '</div>' +
+
+            '<div class="tiles financial">' +
+            '<div class="tile"><div class="k">Total sales</div><div class="v">' + money(sales.total) + '</div>' +
+            '<div class="h">' + sales.patients + ' patient(s)</div></div>' +
+            '<div class="tile"><div class="k">Received</div><div class="v">' + money(sales.paid) + '</div>' +
+            '<div class="h">collected from active receipts</div></div>' +
+            '<div class="tile"><div class="k">Discounts given</div><div class="v">' + moneyOrNil(sales.discount) + '</div>' +
+            '<div class="h">active receipts</div></div>' +
+            '<div class="tile"><div class="k">Outstanding</div><div class="v ' + (sales.balance === 0 ? 'good' : 'bad') + '">' +
+            moneyOrNil(sales.balance) + '</div><div class="h">still to be collected</div></div>' +
+            '<div class="tile"><div class="k">Total expenses</div><div class="v">' + money(expenses.total) + '</div>' +
+            '<div class="h">' + expenses.count + ' entry(ies)</div></div>' +
+            '</div>' +
+
+            '<div class="tiles">' +
+            '<div class="tile"><div class="k">Net revenue</div><div class="v ' + (data.net >= 0 ? 'good' : 'bad') + '">' +
+            money(data.net) + '</div><div class="h">sales minus expenses</div></div>' +
+            '<div class="tile"><div class="k">Diagnostics revenue</div><div class="v">' + money(data.diagnostics.revenue) + '</div>' +
+            '<div class="h">' + data.diagnostics.lines + ' test(s)</div></div>' +
+            '<div class="tile"><div class="k">Charges billed</div><div class="v">' + money(sales.subtotal) + '</div>' +
+            '<div class="h">' + sales.lines + ' line(s)</div></div>' +
+            '<div class="tile"><div class="k">Average receipt</div><div class="v">' +
+            money(sales.receipts ? sales.total / sales.receipts : 0) + '</div><div class="h">per receipt</div></div>' +
+            '</div>' +
+
+            '<div class="tiles">' +
+            '<div class="tile receipt-count"><div class="k">Total receipts</div><div class="v">' + sales.receipts + '</div>' +
+            '<div class="h">active receipts in this period</div></div>' +
+            '<div class="tile"><div class="k">Booked appointments</div><div class="v">' + data.attendance.booked + '</div></div>' +
+            '<div class="tile"><div class="k">Unbooked / walk-ins</div><div class="v">' + data.attendance.unbooked + '</div></div>' +
+            '<div class="tile"><div class="k">POST-OP follow-ups</div><div class="v">' + data.attendance.postOp + '</div>' +
+            '<div class="h">no-charge visits</div></div>' +
+            '</div>' +
+
+            '<div class="tiles payment-balances">' +
+            '<div class="tile"><div class="k">Cash in hand</div><div class="v ' + (data.paymentBalances.cash.balance >= 0 ? 'good' : 'bad') + '">' +
+            money(data.paymentBalances.cash.balance) + '</div><div class="h">cash received ' + money(data.paymentBalances.cash.received) +
+            ' less expenses ' + money(data.paymentBalances.cash.expenses) + '</div></div>' +
+            '<div class="tile"><div class="k">Card received</div><div class="v">' +
+            money(data.paymentBalances.card.balance) + '</div><div class="h">card collections</div></div>' +
+            '<div class="tile"><div class="k">Online received</div><div class="v">' +
+            money(data.paymentBalances.online.balance) + '</div><div class="h">online collections</div></div>' +
+            '</div>' +
+
+            '<div class="cols">' +
+            '<section class="block">' +
+            '<h3 class="section-title">Mode of payment <span class="note">internal</span></h3>' +
+            '<table class="data"><thead><tr><th>Mode</th><th class="ctr">Receipts</th><th class="num">Amount</th><th class="num">Received</th><th class="num">After expenses</th></tr></thead>' +
+            '<tbody>' + modeRows + '</tbody></table>' +
+            '</section>' +
+            '<section class="block">' +
+            '<h3 class="section-title">Doctor-wise</h3>' +
+            '<table class="data"><thead><tr><th>Doctor</th><th class="ctr">Visits</th><th class="ctr">Receipts</th><th class="num">Revenue</th><th class="num">Balance</th></tr></thead>' +
+            '<tbody>' + doctorRows + '</tbody></table>' +
+            '</section>' +
+            '</div>' +
+
+            '<div class="cols">' +
+            '<section class="block">' +
+            '<h3 class="section-title">Diagnostics-wise</h3>' +
+            '<table class="data"><thead><tr><th>Test group</th><th class="ctr">Receipts</th><th class="ctr">Tests</th><th class="num">Revenue</th></tr></thead>' +
+            '<tbody>' + diagRows + '</tbody>' +
+            '<tfoot><tr><td colspan="3">Diagnostics total</td><td class="num">' + money(data.diagnostics.revenue) + '</td></tr></tfoot></table>' +
+            '</section>' +
+            '<section class="block">' +
+            '<h3 class="section-title">Revenue by category</h3>' +
+            '<table class="data"><thead><tr><th>Category</th><th class="ctr">Receipts</th><th class="ctr">Charge lines</th><th class="num">Amount</th></tr></thead>' +
+            '<tbody>' + categoryRows + '</tbody></table>' +
+            '</section>' +
+            '</div>' +
+
+            '<section class="block">' +
+            '<h3 class="section-title">Daily Graph</h3>' +
+            '<table class="data"><thead><tr><th>Date</th><th class="ctr">Receipts</th><th class="num">Sales</th><th class="num">Received</th><th class="num">Discount</th><th class="num">Outstanding</th><th class="num">Expenses</th><th class="num">Net revenue</th></tr></thead>' +
+            '<tbody>' + dailyRows + '</tbody></table>' +
+            '</section>' +
+            '<section class="block">' +
+            '<h3 class="section-title">Top charges billed</h3>' +
+            '<table class="data"><thead><tr><th>Category</th><th>Charge</th><th class="ctr">Lines</th><th class="num">Amount</th></tr></thead>' +
+            '<tbody>' + topRows + '</tbody></table>' +
+            '</section>' +
+
+            '<div class="grand">' +
+            '<div class="item"><div class="k">Sales</div><div class="v">' + money(sales.total) + '</div></div>' +
+            '<div class="item"><div class="k">Discount</div><div class="v">' + moneyOrNil(sales.discount) + '</div></div>' +
+            '<div class="item"><div class="k">Collected</div><div class="v">' + money(sales.paid) + '</div></div>' +
+            '<div class="item"><div class="k">Outstanding</div><div class="v">' + moneyOrNil(sales.balance) + '</div></div>' +
+            '<div class="item"><div class="k">Expenses</div><div class="v">' + money(expenses.total) + '</div></div>' +
+            '<div class="item"><div class="k">Net revenue</div><div class="v ' + (data.net >= 0 ? 'good' : 'bad') + '">' + money(data.net) + '</div></div>' +
+            '</div>' +
+
+            footer(clinic, true) +
+            '</div>';
+        }
+
+        /* ------------------------------- load -------------------------------- */
+
+        async function load() {
+          root.innerHTML =
+            '<div class="state"><p style="color:#5b6b7c;font-size:13px">Building the report...</p></div>';
+
+          var dataUrl =
+            type === 'receipts'
+              ? '/api/exports/receipts'
+              : type === 'expenses'
+                ? '/api/exports/expenses'
+                : '/api/dashboard/summary';
+
+          try {
+            var responses = await Promise.all([
+              fetch(dataUrl + (qs ? '?' + qs : ''), { credentials: 'same-origin' }),
+              fetch('/api/meta', { credentials: 'same-origin' }),
+              fetch('/api/doctors', { credentials: 'same-origin' }),
+            ]);
+
+            if (responses[0].status === 401) {
+              fail('Your session has ended. Sign in again and reopen the report.');
+              return;
+            }
+
+            var dataJson = await responses[0].json();
+            if (!dataJson.ok) {
+              fail(dataJson.error || 'The report could not be generated.');
+              return;
+            }
+
+            var metaJson = await responses[1].json();
+            var doctorsJson = await responses[2].json();
+
+            var clinic = (metaJson.ok && metaJson.data && metaJson.data.clinic) || {};
+            var doctorId = apiQuery.get('doctorId');
+            var doctorName = '';
+            if (doctorId && doctorsJson.ok && Array.isArray(doctorsJson.data)) {
+              var match = doctorsJson.data.filter(function (d) { return String(d.id) === String(doctorId); })[0];
+              if (match) doctorName = match.name;
+            }
+
+            var now = new Date();
+            var printedAt =
+              shortDate(
+                [
+                  now.getFullYear(),
+                  String(now.getMonth() + 1).padStart(2, '0'),
+                  String(now.getDate()).padStart(2, '0'),
+                ].join('-')
+              ) +
+              ' at ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+            if (type === 'receipts') {
+              renderReceipts(dataJson.data, clinic, doctorName, printedAt);
+              document.title = 'Receipts register - Retina & Eyecare Centre';
+            } else if (type === 'expenses') {
+              renderExpenses(dataJson.data, clinic, printedAt);
+              document.title = 'Expense report - Retina & Eyecare Centre';
+            } else {
+              renderDashboard(dataJson.data, clinic, doctorName, printedAt);
+              document.title = 'Dashboard report - Retina & Eyecare Centre';
+            }
+          } catch (err) {
+            fail('Cannot reach the clinic server. Check this computer is connected to the clinic network.');
+          }
+        }
+
+        document.getElementById('btn-print').addEventListener('click', function () {
+          window.print();
+        });
+        document.getElementById('btn-close').addEventListener('click', function () {
+          window.close();
+        });
+
+        load();
+      })();
+    </script>
+  </body>
+</html>
+
+
